@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Explainable Credit Scoring — a score with reasons, not just a number (Demo)</title>
+<meta name="description" content="Explainable credit scoring demo for thin-file and undocumented workers in Bangladesh: a transparent points scorecard using alternative data, with reason codes and what-would-improve suggestions. Honest rule-based demo by Yeasin Ahammed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M14 44a20 20 0 0 1 36 0' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 44 42 30' stroke='%23fbbf24' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='44' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ZR10JV6SPK"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-ZR10JV6SPK');
+</script>
+<style>
+  :root{
+    --teal:#0f766e; --teal-dark:#115e59; --teal-light:#ccfbf1;
+    --ink:#12211f; --muted:#55706b; --line:#d7e6e2;
+    --bg:#f2f7f6; --card:#fff; --amber:#b45309; --amber-bg:#fef3c7;
+    --pos:#15803d; --pos-bg:#dcfce7; --neg:#b91c1c; --neg-bg:#fee2e2;
+    --mid:#b45309; --mid-bg:#fef3c7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hind Siliguri","Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  header{background:linear-gradient(120deg,#042f2e,var(--teal-dark) 55%,var(--teal));color:#fff;padding:26px 20px 22px}
+  .wrap{max-width:1120px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  h1{font-size:28px;line-height:1.15}
+  .subtitle{opacity:.92;font-size:15.5px;margin-top:2px}
+  .demo-badge{margin-left:auto;background:var(--amber-bg);color:var(--amber);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;white-space:nowrap}
+  main{padding:20px}
+  .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:20px}
+  .card h2{font-size:17px;margin-bottom:6px;color:var(--teal-dark)}
+  .hint{color:var(--muted);font-size:14px;margin-bottom:12px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+  .chip{border:1px solid var(--line);background:#f0fdfa;color:var(--ink);font:inherit;font-weight:600;font-size:13.5px;padding:8px 12px;border-radius:999px;cursor:pointer;text-align:left}
+  .chip:hover{border-color:var(--teal)}
+  .chip.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .field{margin:14px 0}
+  .field label{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:14.5px;margin-bottom:4px}
+  .field label output{color:var(--teal-dark);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .field .why{color:var(--muted);font-size:13px;margin-top:2px}
+  input[type=range]{width:100%;accent-color:var(--teal);height:28px}
+  select,input[type=number]{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fbfefd}
+  select:focus,input[type=number]:focus{outline:2px solid var(--teal);border-color:transparent}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .score-box{text-align:center;padding:6px 0 2px}
+  .score-num{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .band{display:inline-block;font-weight:800;font-size:15px;padding:5px 16px;border-radius:999px;margin-top:8px}
+  .band.poor{background:var(--neg-bg);color:var(--neg)}
+  .band.fair{background:var(--mid-bg);color:var(--mid)}
+  .band.good{background:var(--teal-light);color:var(--teal-dark)}
+  .band.verygood,.band.excellent{background:var(--pos-bg);color:var(--pos)}
+  .meter{height:14px;border-radius:999px;background:linear-gradient(90deg,#f87171,#fbbf24 45%,#2dd4bf 72%,#22c55e);position:relative;margin:18px 0 6px}
+  .needle{position:absolute;top:-5px;width:5px;height:24px;border-radius:3px;background:var(--ink);transform:translateX(-50%);transition:left .35s ease}
+  .meter-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .decision{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfefd;font-size:14.5px;text-align:left}
+  .decision strong{color:var(--teal-dark)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--teal-dark)}
+  .factor{margin:10px 0}
+  .factor-top{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+  .factor-top .pts{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pts.plus{color:var(--pos)} .pts.minus{color:var(--neg)} .pts.zero{color:var(--muted)}
+  .bar-track{height:10px;background:#eef4f2;border-radius:999px;position:relative;margin-top:3px;overflow:hidden}
+  .bar{position:absolute;top:0;bottom:0;border-radius:999px;transition:all .3s ease}
+  .bar.plus{background:#22c55e} .bar.minus{background:#ef4444}
+  .factor .note{color:var(--muted);font-size:13px}
+  ul.reasons{list-style:none}
+  ul.reasons li{padding:8px 12px;border-radius:10px;margin:6px 0;font-size:14.5px}
+  ul.reasons li.help{background:#f0fdf4;border:1px solid #bbf7d0}
+  ul.reasons li.hurt{background:#fef2f2;border:1px solid #fecaca}
+  ul.reasons li.improve{background:#fffbeb;border:1px solid #fde68a}
+  .small{color:var(--muted);font-size:13.5px}
+  .guard{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.guard{grid-template-columns:1fr}}
+  .guard div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfefd;font-size:14px}
+  .guard strong{display:block;margin-bottom:4px;color:var(--teal-dark)}
+  footer{padding:8px 20px 30px;color:var(--muted);font-size:14px;text-align:center}
+  footer a{color:var(--teal-dark);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 64 64"><path d="M10 46a24 24 0 0 1 44 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M32 46 44 30" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46" r="4.5" fill="#fff"/></svg>
+    </div>
+    <div>
+      <h1>Explainable Credit Scoring</h1>
+      <p class="subtitle">A score with reasons, not just a number — for workers without payslips or bank history. <span lang="bn">কারণসহ ক্রেডিট স্কোর।</span></p>
+    </div>
+    <span class="demo-badge">DEMO · sample data</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="layout">
+    <section>
+      <div class="card">
+        <h2>1. Applicant profile</h2>
+        <p class="hint">Start from a fictional sample persona, then move the sliders. Everything is calculated in your browser — nothing you enter leaves this page, and this is <strong>not</strong> a real lending decision.</p>
+        <div class="chips" id="personas" role="group" aria-label="Sample personas"></div>
+        <p class="small" id="persona-note" style="margin-top:8px"></p>
+        <div id="fields"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Loan being asked for</h2>
+        <p class="hint">Affordability is checked separately from the score: a good score should never approve an instalment the applicant cannot carry.</p>
+        <div class="grid2">
+          <div class="field">
+            <label for="loan-amount">Loan amount (BDT)</label>
+            <input type="number" id="loan-amount" min="5000" max="500000" step="5000" value="50000">
+          </div>
+          <div class="field">
+            <label for="loan-months">Tenure (months)</label>
+            <select id="loan-months">
+              <option value="6">6 months</option>
+              <option value="12" selected>12 months</option>
+              <option value="18">18 months</option>
+              <option value="24">24 months</option>
+            </select>
+          </div>
+        </div>
+        <p class="small" id="affordability"></p>
+      </div>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2>Score &amp; decision</h2>
+        <div class="score-box">
+          <div class="score-num" id="score-num">–</div>
+          <span class="band" id="score-band">–</span>
+          <div class="meter"><div class="needle" id="needle" style="left:50%"></div></div>
+          <div class="meter-labels"><span>300 · Poor</span><span>580 · Fair</span><span>670 · Good</span><span>850 · Excellent</span></div>
+        </div>
+        <div class="decision" id="decision"></div>
+
+        <h3>Why this score? Points by factor</h3>
+        <p class="hint">Every point is accounted for. Baseline 500, then each factor adds or removes points — this is the whole model, shown in the open.</p>
+        <div id="factors"></div>
+
+        <h3>Top reasons</h3>
+        <ul class="reasons" id="reasons"></ul>
+
+        <h3>What would improve this score?</h3>
+        <p class="hint">Counterfactuals: the same applicant, with one thing changed. This is what an applicant deserves to hear instead of a bare “rejected”.</p>
+        <ul class="reasons" id="improvements"></ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="card">
+    <h2>Guardrails — what this kind of scoring must never do</h2>
+    <div class="guard" style="margin-top:12px">
+      <div><strong>Never used as factors</strong>Gender, religion, ethnicity, political views, health, or where someone was born. If a factor would punish a person for who they are rather than how they repay, it does not belong in the model.</div>
+      <div><strong>Consent &amp; data minimisation</strong>Alternative data (mobile-money history, recharge patterns) is used only with the applicant's clear consent, only for this decision, and never sold or reused for marketing.</div>
+      <div><strong>Human review &amp; appeal</strong>Borderline and declined cases go to a human officer who can see the same reason codes. The applicant can correct wrong data and ask for a re-score.</div>
+      <div><strong>Start small, earn trust</strong>A thin file should mean a small first loan that grows with on-time repayment — not a permanent “no”. Repayment history then becomes the strongest factor of all.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>How this demo works — honestly</h2>
+    <p class="hint" style="margin-bottom:0">
+      This is a transparent, hand-built <strong>points scorecard</strong> (the same family of models real lenders have used for decades),
+      not a trained machine-learning model, and the personas are fictional sample data. In production, the weights would be fitted and
+      validated on real repayment outcomes, checked for bias across groups, monitored for drift, and combined with identity/KYC checks
+      and a human officer. The point of this demo is the product shape: alternative data for people the formal system cannot see,
+      plus an explanation every applicant can understand and act on.
+    </p>
+  </div>
+</main>
+
+<footer>
+  Built by <a href="https://yeasinahammed.com" target="_blank" rel="noopener">Yeasin Ahammed</a> ·
+  Product Manager (fintech &amp; logistics), Dhaka ·
+  Part of AI Projects Week (13–19 December 2026): one AI project shipped to GitHub every day.
+</footer>
+
+<script>
+"use strict";
+/* Transparent points scorecard. Baseline 500, score clamped to 300–850.
+   Each factor returns points + a plain-language note. No hidden terms. */
+var BASELINE = 500, MIN_SCORE = 300, MAX_SCORE = 850;
+
+var FIELDS = [
+  { id:"income", label:"Monthly income (BDT)", type:"range", min:8000, max:120000, step:1000, def:28000,
+    fmt:function(v){return "BDT " + v.toLocaleString("en-IN");},
+    why:"Capacity to repay. Level matters less than stability — see next factor." },
+  { id:"incomeStability", label:"Income stability", type:"select", def:"2",
+    options:[["0","Irregular — day labour, varies a lot"],["1","Seasonal — good and lean months"],["2","Mostly steady month to month"],["3","Fixed salary / long-term contract"]],
+    why:"A steady BDT 25,000 repays more reliably than a swinging BDT 40,000." },
+  { id:"tenure", label:"Time in current work (months)", type:"range", min:0, max:120, step:1, def:30,
+    fmt:function(v){return v + " months";},
+    why:"Staying in one job or trade signals the income will continue." },
+  { id:"mfsMonths", label:"Mobile-money (bKash/Nagad) history (months)", type:"range", min:0, max:72, step:1, def:36,
+    fmt:function(v){return v + " months";},
+    why:"For thin-file applicants, mobile-money history is often the richest record available." },
+  { id:"mfsRegularity", label:"Mobile-money activity regularity", type:"select", def:"2",
+    options:[["0","Rarely used"],["1","A few transactions a month"],["2","Weekly use — payments, cash-in/out"],["3","Daily use — receives income / pays suppliers"]],
+    why:"Regular, varied use is harder to fake than a single big transaction." },
+  { id:"onTime", label:"Past repayments on time (%)", type:"range", min:0, max:100, step:1, def:90,
+    fmt:function(v){return v + "%";},
+    why:"Any past credit — microfinance, shop credit, employer advance. Set 100 with no history via persona notes; behaviour beats promises." },
+  { id:"hasHistory", label:"Any past credit history?", type:"select", def:"1",
+    options:[["0","No — first loan ever"],["1","Yes — microfinance / shop / informal credit"]],
+    why:"No history is not bad history: it scores neutral, and the first loan starts small." },
+  { id:"savings", label:"Savings habit", type:"select", def:"1",
+    options:[["0","No savings"],["1","Saves sometimes, when possible"],["2","Saves a fixed amount most months"],["3","Savings cover 3+ months of expenses"]],
+    why:"A savings buffer is what turns a bad month into a late payment instead of a default." },
+  { id:"bills", label:"Rent / utility bills paid on time", type:"select", def:"2",
+    options:[["0","Often late"],["1","Sometimes late"],["2","Almost always on time"],["3","Always on time, in own name"]],
+    why:"Rent and utility discipline is classic alternative data for undocumented workers." },
+  { id:"debt", label:"Existing monthly debt payments (BDT)", type:"range", min:0, max:60000, step:500, def:3000,
+    fmt:function(v){return "BDT " + v.toLocaleString("en-IN");},
+    why:"What already leaves the pocket every month, before this loan." },
+  { id:"simAge", label:"Same mobile number for (months)", type:"range", min:0, max:120, step:1, def:48,
+    fmt:function(v){return v + " months";},
+    why:"A long-held number is a weak but real stability signal — and a way to reach the borrower." },
+  { id:"reference", label:"Guarantor / community reference", type:"select", def:"1",
+    options:[["0","None"],["1","Employer or landlord reference"],["2","Guarantor with own income"]],
+    why:"A person who vouches — and can be contacted — lowers risk for a first loan." }
+];
+
+var PERSONAS = [
+  { name:"Garment worker, Gazipur", note:"Fictional sample: steady factory salary paid to mobile money, 4 years in the job, small microfinance loan repaid on time.",
+    values:{income:26000,incomeStability:"3",tenure:48,mfsMonths:54,mfsRegularity:"3",onTime:100,hasHistory:"1",savings:"2",bills:"2",debt:2000,simAge:72,reference:"1"}, loan:50000, months:12 },
+  { name:"Rickshaw puller, Dhaka", note:"Fictional sample: daily cash income, no past credit, rent paid on time, mobile money used weekly. The classic thin file.",
+    values:{income:22000,incomeStability:"0",tenure:60,mfsMonths:30,mfsRegularity:"2",onTime:100,hasHistory:"0",savings:"1",bills:"2",debt:0,simAge:84,reference:"1"}, loan:30000, months:12 },
+  { name:"Delivery rider, Chattogram", note:"Fictional sample: good months and lean months, bike instalment already running, a few late payments in the past.",
+    values:{income:38000,incomeStability:"1",tenure:18,mfsMonths:24,mfsRegularity:"3",onTime:78,hasHistory:"1",savings:"0",bills:"1",debt:9000,simAge:36,reference:"0"}, loan:80000, months:18 },
+  { name:"New migrant worker", note:"Fictional sample: arrived in the city 5 months ago, new SIM, no local history yet. Should get a small starter loan and a path up — not a closed door.",
+    values:{income:18000,incomeStability:"1",tenure:5,mfsMonths:4,mfsRegularity:"1",onTime:100,hasHistory:"0",savings:"0",bills:"1",debt:0,simAge:5,reference:"0"}, loan:20000, months:6 }
+];
+
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function bdt(v){ return "BDT " + Math.round(v).toLocaleString("en-IN"); }
+
+/* Each factor: points + note. Weights are illustrative and shown to the user. */
+function scoreProfile(p){
+  var factors = [];
+  function add(name, points, note){ factors.push({name:name, points:Math.round(points), note:note}); }
+
+  // Income level: log-ish steps, capped — level alone should not dominate.
+  var incPts = p.income < 15000 ? -30 : p.income < 25000 ? -10 : p.income < 40000 ? 15 : p.income < 70000 ? 30 : 40;
+  add("Income level", incPts, bdt(p.income) + "/month");
+
+  add("Income stability", [-40,-10,20,40][p.incomeStability],
+      ["Irregular income makes fixed instalments risky","Seasonal income needs a buffer for lean months","Mostly steady income supports a fixed instalment","Fixed salary is the easiest income to lend against"][p.incomeStability]);
+
+  add("Time in current work", p.tenure < 6 ? -35 : p.tenure < 12 ? -15 : p.tenure < 24 ? 10 : p.tenure < 60 ? 25 : 35,
+      p.tenure + " months in current work");
+
+  add("Mobile-money history length", p.mfsMonths < 6 ? -25 : p.mfsMonths < 12 ? 0 : p.mfsMonths < 36 ? 15 : 30,
+      p.mfsMonths + " months of bKash/Nagad history");
+
+  add("Mobile-money regularity", [-20,0,20,30][p.mfsRegularity],
+      ["Rarely used — little alternative data to read","Occasional use gives a thin signal","Weekly use shows real money movement","Daily use, incl. income/suppliers, is a strong signal"][p.mfsRegularity]);
+
+  if (p.hasHistory === 1){
+    add("Past repayment behaviour", p.onTime >= 98 ? 60 : p.onTime >= 90 ? 40 : p.onTime >= 75 ? 0 : p.onTime >= 50 ? -45 : -85,
+        p.onTime + "% of past repayments on time");
+  } else {
+    add("Past repayment behaviour", 0, "No past credit — scored neutral, first loan starts small");
+  }
+
+  add("Savings habit", [-25,0,25,45][p.savings],
+      ["No buffer if a bad month hits","Saves when possible","Fixed saving most months","3+ months of expenses saved"][p.savings]);
+
+  add("Rent / utility discipline", [-35,0,20,35][p.bills],
+      ["Often late on rent/utilities","Sometimes late","Almost always on time","Always on time, in own name"][p.bills]);
+
+  var dti = p.income > 0 ? p.debt / p.income : 1;
+  add("Existing debt burden", dti === 0 ? 20 : dti < 0.15 ? 5 : dti < 0.30 ? -20 : dti < 0.45 ? -50 : -85,
+      bdt(p.debt) + "/month already committed (" + Math.round(dti*100) + "% of income)");
+
+  add("Mobile number age", p.simAge < 6 ? -20 : p.simAge < 12 ? 0 : p.simAge < 36 ? 10 : 20,
+      "Same number for " + p.simAge + " months");
+
+  add("Guarantor / reference", [0,20,35][p.reference],
+      ["No reference provided","Employer/landlord reference","Guarantor with own income"][p.reference]);
+
+  var raw = BASELINE + factors.reduce(function(s,f){return s+f.points;}, 0);
+  return { score: clamp(raw, MIN_SCORE, MAX_SCORE), raw: raw, factors: factors };
+}
+
+function bandFor(score){
+  if (score < 580) return {key:"poor", label:"Poor", policy:"Decline for now — with reasons and a starter path (below), not a bare no.", limit:0};
+  if (score < 670) return {key:"fair", label:"Fair", policy:"Small starter loan with human review; limit grows after on-time repayment.", limit:30000};
+  if (score < 740) return {key:"good", label:"Good", policy:"Approve within the illustrative limit; standard checks apply.", limit:100000};
+  if (score < 800) return {key:"verygood", label:"Very good", policy:"Approve within the illustrative limit; eligible for longer tenure.", limit:250000};
+  return {key:"excellent", label:"Excellent", policy:"Approve within the illustrative limit; best pricing tier in this demo policy.", limit:500000};
+}
+
+/* Counterfactuals: one change at a time, re-scored honestly. */
+function improvements(p, current){
+  var ideas = [
+    { label:"Repay this first loan fully on time (builds history)", change:{hasHistory:1, onTime:100} },
+    { label:"Save a fixed amount most months", change:{savings:Math.min(3, p.savings+1)} },
+    { label:"Pay rent/utilities on time, in own name", change:{bills:3} },
+    { label:"Use mobile money weekly for income and payments", change:{mfsRegularity:Math.max(p.mfsRegularity,2)} },
+    { label:"Add an employer/landlord reference", change:{reference:Math.max(p.reference,1)} },
+    { label:"Clear existing monthly debt before borrowing", change:{debt:0} },
+    { label:"12 more months in the same work", change:{tenure:p.tenure+12} },
+    { label:"12 more months of mobile-money history", change:{mfsMonths:p.mfsMonths+12} }
+  ];
+  var out = [];
+  ideas.forEach(function(idea){
+    var copy = Object.assign({}, p, idea.change);
+    var gain = scoreProfile(copy).score - current;
+    if (gain > 0) out.push({label:idea.label, gain:gain});
+  });
+  out.sort(function(a,b){return b.gain-a.gain;});
+  return out.slice(0,4);
+}
+
+/* ---------- UI ---------- */
+var fieldsEl = document.getElementById("fields");
+FIELDS.forEach(function(f){
+  var div = document.createElement("div");
+  div.className = "field";
+  if (f.type === "range"){
+    div.innerHTML = '<label for="f-'+f.id+'">'+f.label+' <output id="o-'+f.id+'"></output></label>' +
+      '<input type="range" id="f-'+f.id+'" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" value="'+f.def+'">' +
+      '<p class="why">'+f.why+'</p>';
+  } else {
+    var opts = f.options.map(function(o){
+      return '<option value="'+o[0]+'"'+(o[0]===f.def?" selected":"")+'>'+o[1]+'</option>';
+    }).join("");
+    div.innerHTML = '<label for="f-'+f.id+'">'+f.label+'</label>' +
+      '<select id="f-'+f.id+'">'+opts+'</select><p class="why">'+f.why+'</p>';
+  }
+  fieldsEl.appendChild(div);
+});
+
+function readProfile(){
+  var p = {};
+  FIELDS.forEach(function(f){
+    var el = document.getElementById("f-"+f.id);
+    p[f.id] = Number(el.value);
+    if (f.type === "range"){
+      document.getElementById("o-"+f.id).textContent = f.fmt(p[f.id]);
+    }
+  });
+  return p;
+}
+
+function render(){
+  var p = readProfile();
+  var result = scoreProfile(p);
+  var band = bandFor(result.score);
+
+  document.getElementById("score-num").textContent = result.score;
+  var bandEl = document.getElementById("score-band");
+  bandEl.textContent = band.label;
+  bandEl.className = "band " + band.key;
+  document.getElementById("needle").style.left =
+    ((result.score - MIN_SCORE) / (MAX_SCORE - MIN_SCORE) * 100) + "%";
+
+  var loan = Number(document.getElementById("loan-amount").value) || 0;
+  var months = Number(document.getElementById("loan-months").value) || 12;
+  // Illustrative flat pricing for the demo only — labelled as such.
+  var monthlyRate = band.key === "excellent" ? 0.012 : band.key === "verygood" ? 0.015 :
+                    band.key === "good" ? 0.018 : 0.021;
+  var instalment = loan > 0 ? loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -months)) : 0;
+  var burden = p.income > 0 ? (p.debt + instalment) / p.income : 1;
+  var affordable = burden <= 0.40;
+  var withinLimit = band.limit > 0 && loan <= band.limit;
+
+  document.getElementById("decision").innerHTML =
+    "<strong>Demo decision:</strong> " + band.policy + "<br>" +
+    "<strong>Illustrative limit for this band:</strong> " + (band.limit ? bdt(band.limit) : "none yet") +
+    (band.limit ? (withinLimit ? " — requested " + bdt(loan) + " is within it." :
+                                  " — requested " + bdt(loan) + " is above it; offer the limit instead of a flat no.") : "") +
+    "<br><span class='small'>Limits and pricing here are an illustrative demo policy, not any real lender's.</span>";
+
+  document.getElementById("affordability").innerHTML =
+    "Estimated instalment: <strong>" + bdt(instalment) + "/month</strong> over " + months +
+    " months (illustrative pricing). Total monthly commitments would be <strong>" +
+    Math.round(burden*100) + "% of income</strong> — " +
+    (affordable ? "within the 40% affordability guardrail used in this demo."
+                : "<strong>above the 40% affordability guardrail</strong>: reduce the amount or extend tenure, whatever the score says.");
+
+  var maxAbs = Math.max.apply(null, result.factors.map(function(f){return Math.abs(f.points);}).concat([1]));
+  document.getElementById("factors").innerHTML =
+    '<div class="factor"><div class="factor-top"><span>Baseline (every applicant starts here)</span><span class="pts zero">' + BASELINE + '</span></div></div>' +
+    result.factors.map(function(f){
+      var cls = f.points > 0 ? "plus" : f.points < 0 ? "minus" : "zero";
+      var width = Math.abs(f.points) / maxAbs * 50;
+      var left = f.points >= 0 ? 50 : 50 - width;
+      return '<div class="factor"><div class="factor-top"><span>'+f.name+'</span>' +
+        '<span class="pts '+cls+'">'+(f.points>0?"+":"")+f.points+'</span></div>' +
+        '<div class="bar-track"><div class="bar '+cls+'" style="left:'+left+'%;width:'+width+'%"></div></div>' +
+        '<p class="note">'+f.note+'</p></div>';
+    }).join("");
+
+  var sorted = result.factors.slice().sort(function(a,b){return b.points-a.points;});
+  var helping = sorted.filter(function(f){return f.points > 0;}).slice(0,3);
+  var hurting = sorted.filter(function(f){return f.points < 0;}).slice(-3).reverse();
+  document.getElementById("reasons").innerHTML =
+    helping.map(function(f){return '<li class="help">✓ <strong>'+f.name+'</strong> (+'+f.points+') — '+f.note+'</li>';}).join("") +
+    hurting.map(function(f){return '<li class="hurt">✗ <strong>'+f.name+'</strong> ('+f.points+') — '+f.note+'</li>';}).join("") ||
+    '<li class="help">No strong factors either way yet — a starter loan builds the record.</li>';
+
+  var imps = improvements(p, result.score);
+  document.getElementById("improvements").innerHTML = imps.length ?
+    imps.map(function(i){return '<li class="improve">↑ '+i.label+' → <strong>about +'+i.gain+' points</strong></li>';}).join("") :
+    '<li class="improve">Already near this scorecard\'s ceiling — keep repaying on time to stay there.</li>';
+}
+
+var personasEl = document.getElementById("personas");
+PERSONAS.forEach(function(persona, idx){
+  var btn = document.createElement("button");
+  btn.className = "chip" + (idx === 0 ? " active" : "");
+  btn.type = "button";
+  btn.textContent = persona.name;
+  btn.addEventListener("click", function(){
+    personasEl.querySelectorAll(".chip").forEach(function(c){c.classList.remove("active");});
+    btn.classList.add("active");
+    Object.keys(persona.values).forEach(function(id){
+      document.getElementById("f-"+id).value = persona.values[id];
+    });
+    document.getElementById("loan-amount").value = persona.loan;
+    document.getElementById("loan-months").value = String(persona.months);
+    document.getElementById("persona-note").textContent = persona.note;
+    render();
+  });
+  personasEl.appendChild(btn);
+});
+document.getElementById("persona-note").textContent = PERSONAS[0].note;
+Object.keys(PERSONAS[0].values).forEach(function(id){
+  document.getElementById("f-"+id).value = PERSONAS[0].values[id];
+});
+
+document.querySelectorAll("input, select").forEach(function(el){
+  el.addEventListener("input", render);
+  el.addEventListener("change", render);
+});
+render();
+</script>
+</body>
+</html>
