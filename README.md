@@ -44,6 +44,12 @@ cannot tell whether they were judged on how they repay or on who they are.
   re-scoring the same applicant with one thing changed (build repayment
   history, save regularly, add a reference…), each with its estimated point
   gain.
+- **What-if improvement simulator** — tick two to four concrete actions
+  (save a fixed amount most months, repay on time and build a clean history,
+  show steadier documented income, halve existing monthly debt payments) and
+  see the projected score, the new band, and exactly which factors move. It
+  re-runs the same scorecard on the changed profile, so it has no separate
+  numbers that could contradict the score above it.
 - **Affordability checked separately from the score** — estimated instalment,
   total commitments as a share of income, and a 40% guardrail. A good score
   never approves an instalment the applicant cannot carry; an amount above

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Explainable Credit Scoring — a score with reasons, not just a number (Demo)</title>
-<meta name="description" content="Explainable credit scoring demo for thin-file and undocumented workers in Bangladesh: a transparent points scorecard using alternative data, with reason codes and what-would-improve suggestions. Honest rule-based demo by Yeasin Ahammed.">
+<meta name="description" content="Explainable credit scoring demo for thin-file and undocumented workers in Bangladesh: a transparent points scorecard using alternative data, with reason codes, what-would-improve suggestions and a what-if improvement simulator. Honest rule-based demo by Yeasin Ahammed.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M14 44a20 20 0 0 1 36 0' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 44 42 30' stroke='%23fbbf24' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='44' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZR10JV6SPK"></script>
@@ -77,6 +77,15 @@
   ul.reasons li.hurt{background:#fef2f2;border:1px solid #fecaca}
   ul.reasons li.improve{background:#fffbeb;border:1px solid #fde68a}
   .small{color:var(--muted);font-size:13.5px}
+  .sim-action{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fbfefd;cursor:pointer;font-size:14.5px}
+  .sim-action:hover{border-color:var(--teal)}
+  .sim-action input{width:18px;height:18px;margin-top:2px;accent-color:var(--teal);flex:0 0 auto;cursor:pointer}
+  .sim-action .sim-detail{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+  .sim-result{margin-top:12px}
+  .sim-score{font-size:20px;font-weight:800;color:var(--teal-dark)}
+  .sim-moved{list-style:none;margin-top:8px}
+  .sim-moved li{padding:6px 10px;border-radius:8px;margin:5px 0;font-size:14px;background:#f0fdf4;border:1px solid #bbf7d0}
+  .sim-moved li.flat{background:#fffbeb;border-color:#fde68a}
   .guard{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:560px){.guard{grid-template-columns:1fr}}
   .guard div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfefd;font-size:14px}
@@ -153,6 +162,11 @@
         <h3>What would improve this score?</h3>
         <p class="hint">Counterfactuals: the same applicant, with one thing changed. This is what an applicant deserves to hear instead of a bare “rejected”.</p>
         <ul class="reasons" id="improvements"></ul>
+
+        <h3>What-if improvement simulator</h3>
+        <p class="hint">Tick two to four concrete actions and see the projected score. This re-runs the <strong>same scorecard</strong> on the changed profile — no separate numbers, and no promise: it is still the honest rule-based demo on fictional sample data, not a trained ML model or a real lending decision.</p>
+        <div id="sim-actions"></div>
+        <div class="decision sim-result" id="sim-result" aria-live="polite"></div>
       </div>
     </section>
   </div>
@@ -322,6 +336,61 @@ function improvements(p, current){
   return out.slice(0,4);
 }
 
+/* What-if simulator actions. Each one only changes profile inputs, then the
+   SAME scoreProfile() above re-scores the copy — the simulator has no
+   points table of its own, so it can never contradict the scorecard. */
+var SIM_ACTIONS = [
+  { id:"save-regularly",
+    label:"Save a fixed amount most months, for 3+ months",
+    detail:"Savings habit rises to “fixed saving most months” (kept higher if already there).",
+    apply:function(p){ p.savings = Math.max(p.savings, 2); } },
+  { id:"repay-on-time",
+    label:"Repay on time and build a clean repayment history",
+    detail:"Past repayments become on-time, with a history on record.",
+    apply:function(p){ p.hasHistory = 1; p.onTime = 100; } },
+  { id:"steady-income-proof",
+    label:"Show steadier, documented income",
+    detail:"Income stability rises to at least “mostly steady” (e.g. regular mobile-money salary credits).",
+    apply:function(p){ p.incomeStability = Math.max(p.incomeStability, 2); } },
+  { id:"halve-debt",
+    label:"Halve existing monthly debt payments",
+    detail:"Existing monthly debt payments drop to half of today's amount.",
+    apply:function(p){ p.debt = Math.round(p.debt / 2); } }
+];
+
+function applySimActions(p, ids){
+  var copy = Object.assign({}, p);
+  SIM_ACTIONS.forEach(function(action){
+    if (ids.indexOf(action.id) !== -1) action.apply(copy);
+  });
+  return copy;
+}
+
+/* Projected score, band and per-factor movement for a set of actions. */
+function simulate(p, ids){
+  var current = scoreProfile(p);
+  var projectedProfile = applySimActions(p, ids);
+  var projected = scoreProfile(projectedProfile);
+  var moved = [];
+  projected.factors.forEach(function(f, i){
+    var before = current.factors[i];
+    if (f.points !== before.points){
+      moved.push({name:f.name, before:before.points, after:f.points,
+                  delta:f.points - before.points});
+    }
+  });
+  /* Selected actions that change nothing on their own at this profile:
+     either already reflected, or not enough to reach the next points step. */
+  var flat = SIM_ACTIONS.filter(function(action){
+    if (ids.indexOf(action.id) === -1) return false;
+    var alone = applySimActions(p, [action.id]);
+    return scoreProfile(alone).score === current.score;
+  }).map(function(action){ return action.label; });
+  return { current:current, projected:projected,
+           currentBand:bandFor(current.score), projectedBand:bandFor(projected.score),
+           delta:projected.score - current.score, moved:moved, flat:flat };
+}
+
 /* ---------- UI ---------- */
 var fieldsEl = document.getElementById("fields");
 FIELDS.forEach(function(f){
@@ -351,6 +420,61 @@ function readProfile(){
     }
   });
   return p;
+}
+
+var simActionsEl = document.getElementById("sim-actions");
+SIM_ACTIONS.forEach(function(action){
+  var label = document.createElement("label");
+  label.className = "sim-action";
+  label.innerHTML = '<input type="checkbox" id="sim-' + action.id + '" value="' + action.id + '">' +
+    '<span><strong>' + action.label + '</strong>' +
+    '<span class="sim-detail">' + action.detail + '</span></span>';
+  simActionsEl.appendChild(label);
+});
+
+function selectedSimIds(){
+  return SIM_ACTIONS.filter(function(action){
+    return document.getElementById("sim-" + action.id).checked;
+  }).map(function(action){ return action.id; });
+}
+
+function renderSimulator(p, result){
+  var ids = selectedSimIds();
+  var el = document.getElementById("sim-result");
+  if (!ids.length){
+    el.innerHTML = "<strong>Projected score:</strong> tick an action above to simulate. " +
+      "Current score is <strong>" + result.score + " (" + bandFor(result.score).label + ")</strong>.";
+    return;
+  }
+  var sim = simulate(p, ids);
+  var sign = sim.delta > 0 ? "+" : "";
+  var html = '<span class="sim-score">Projected score: ' + sim.projected.score +
+    " (" + sim.projectedBand.label + ")</span><br>" +
+    (sim.delta === 0
+      ? "No point change from the current " + sim.current.score + " (" + sim.currentBand.label + ") with these actions."
+      : "<strong>" + sign + sim.delta + " points</strong> from the current " + sim.current.score +
+        " (" + sim.currentBand.label + ").") +
+    (sim.projectedBand.key !== sim.currentBand.key
+      ? "<br>Band moves <strong>" + sim.currentBand.label + " → " + sim.projectedBand.label + "</strong>" +
+        " — illustrative limit for the new band: " +
+        (sim.projectedBand.limit ? bdt(sim.projectedBand.limit) : "none yet") + "."
+      : "<br>Band stays <strong>" + sim.currentBand.label + "</strong>.") ;
+  if (sim.moved.length){
+    html += '<ul class="sim-moved">' + sim.moved.map(function(m){
+      return "<li>" + m.name + ": " + (m.before > 0 ? "+" : "") + m.before +
+        " → " + (m.after > 0 ? "+" : "") + m.after +
+        " (<strong>" + (m.delta > 0 ? "+" : "") + m.delta + "</strong>)</li>";
+    }).join("") + "</ul>";
+  }
+  if (sim.flat.length){
+    html += '<ul class="sim-moved">' + sim.flat.map(function(label){
+      return '<li class="flat">No point change yet from: ' + label +
+        " — already reflected in this profile, or not enough to reach the next points step.</li>";
+    }).join("") + "</ul>";
+  }
+  html += '<br><span class="small">Same rule-based scorecard, re-run on the changed profile. ' +
+    "Illustrative only — not a promise, not trained ML, and not a real lending decision.</span>";
+  el.innerHTML = html;
 }
 
 function render(){
@@ -414,6 +538,8 @@ function render(){
   document.getElementById("improvements").innerHTML = imps.length ?
     imps.map(function(i){return '<li class="improve">↑ '+i.label+' → <strong>about +'+i.gain+' points</strong></li>';}).join("") :
     '<li class="improve">Already near this scorecard\'s ceiling — keep repaying on time to stay there.</li>';
+
+  renderSimulator(p, result);
 }
 
 var personasEl = document.getElementById("personas");
